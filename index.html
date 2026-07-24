@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Read the Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12141c;
+    --surface: #1a1e2b;
+    --surface-alt: #232840;
+    --line: #2e3348;
+    --text: #eceef3;
+    --text-muted: #8b90a8;
+    --accent: #f5c945;
+    --accent-dim: #6b5f2c;
+    --correct: #6ee7b7;
+    --wrong: #ff6b6b;
+    --radius: 14px;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(245,201,69,0.06), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(110,231,183,0.05), transparent 45%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 24px 14px;
+  }
+  .app{
+    width:100%;
+    max-width: 560px;
+  }
+  .topbar{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom: 18px;
+    padding: 0 2px;
+  }
+  .brand{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size: 1.05rem;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .brand span{ color: var(--accent); }
+  .stats{
+    font-family:'Space Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display:flex;
+    gap:14px;
+  }
+  .stats b{ color: var(--text); font-weight:700; }
+
+  .progress-track{
+    height: 3px;
+    background: var(--line);
+    border-radius: 2px;
+    margin-bottom: 22px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background: var(--accent);
+    transition: width .4s ease;
+  }
+
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 22px 24px;
+    animation: rise .35s ease;
+  }
+  @keyframes rise{
+    from{ opacity:0; transform: translateY(8px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-family:'Space Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .chip .dot{ width:6px; height:6px; border-radius:50%; background: var(--accent); }
+  .chip.group .dot{ background: #8ea6ff; }
+  .chip.face .dot{ background: #ff9d7a; }
+
+  .scenario-meta{
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  /* message bubble mock */
+  .bubble-wrap{ margin-bottom: 20px; }
+  .bubble{
+    position: relative;
+    background: var(--surface-alt);
+    border-radius: 16px 16px 16px 4px;
+    padding: 13px 16px;
+    max-width: 88%;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .bubble:last-child{ margin-bottom: 0; }
+  .bubble.mine{
+    margin-left: auto;
+    border-radius: 16px 16px 4px 16px;
+    background: #2a3350;
+  }
+  .bubble-name{
+    font-family:'Space Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+
+  .scene-card{
+    background: var(--surface-alt);
+    border-left: 3px solid var(--accent-dim);
+    border-radius: 4px 10px 10px 4px;
+    padding: 14px 16px;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    font-style: italic;
+    color: #d8dae6;
+  }
+
+  .prompt-q{
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin: 4px 0 14px;
+  }
+
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap: 9px;
+  }
+  .option{
+    text-align:left;
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    cursor:pointer;
+    transition: border-color .15s ease, transform .1s ease;
+  }
+  .option:hover:not(:disabled){
+    border-color: var(--accent-dim);
+  }
+  .option:active:not(:disabled){ transform: scale(0.995); }
+  .option:disabled{ cursor: default; }
+  .option.correct{
+    border-color: var(--correct);
+    background: rgba(110,231,183,0.09);
+  }
+  .option.wrong{
+    border-color: var(--wrong);
+    background: rgba(255,107,107,0.08);
+    opacity: 0.75;
+  }
+  .option.dim{ opacity: 0.45; }
+
+  .reveal{
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--line);
+    display:none;
+  }
+  .reveal.show{ display:block; animation: fadein .3s ease; }
+  @keyframes fadein{ from{opacity:0;} to{opacity:1;} }
+
+  .reveal-label{
+    font-family:'Space Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .reveal-label.right{ color: var(--correct); }
+  .reveal-label.miss{ color: var(--wrong); }
+
+  .highlight-text{
+    font-size: 0.93rem;
+    line-height: 1.55;
+    color: #d8dae6;
+  }
+
+  .next-btn{
+    margin-top: 18px;
+    width:100%;
+    padding: 13px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #1c1c14;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    cursor:pointer;
+    display:none;
+  }
+  .next-btn.show{ display:block; }
+  .next-btn:hover{ filter: brightness(1.05); }
+
+  /* start / end screens */
+  .center-screen{ text-align:center; padding: 30px 10px; }
+  .center-screen h1{
+    font-family:'Space Mono', monospace;
+    font-size: 1.6rem;
+    margin: 0 0 10px;
+  }
+  .center-screen h1 span{ color: var(--accent); }
+  .center-screen p{
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    max-width: 420px;
+    margin: 0 auto 22px;
+  }
+  .start-btn, .replay-btn{
+    background: var(--accent);
+    color: #1c1c14;
+    border:none;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size: 0.88rem;
+    padding: 13px 26px;
+    border-radius: 10px;
+    cursor:pointer;
+  }
+  .start-btn:hover, .replay-btn:hover{ filter: brightness(1.05); }
+
+  .score-big{
+    font-family:'Space Mono', monospace;
+    font-size: 2.6rem;
+    font-weight:700;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .score-sub{ color: var(--text-muted); font-size: 0.85rem; margin-bottom: 24px; }
+
+  .verdict{
+    font-size: 0.98rem;
+    max-width: 420px;
+    margin: 0 auto 24px;
+    color: #d8dae6;
+    line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  .hidden{ display:none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div id="startScreen" class="center-screen">
+    <h1>READ THE <span>ROOM</span></h1>
+    <p>People rarely say exactly what they mean. Texts, group chats, and face-to-face moments all carry a second layer underneath the words. Your job: decode it. Not every message is hiding something — sometimes people mean exactly what they say. Watch for that too.</p>
+    <button class="start-btn" onclick="startGame()">Start decoding</button>
+  </div>
+
+  <div id="gameScreen" class="hidden">
+    <div class="topbar">
+      <div class="brand">READ THE <span>ROOM</span></div>
+      <div class="stats">
+        <span>SCORE <b id="scoreVal">0</b></span>
+        <span>STREAK <b id="streakVal">0</b></span>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="card">
+      <div id="chipArea"></div>
+      <div id="scenarioMeta" class="scenario-meta"></div>
+      <div id="contentArea"></div>
+      <div class="prompt-q" id="promptQ"></div>
+      <div class="options" id="optionsArea"></div>
+
+      <div class="reveal" id="revealArea">
+        <div class="reveal-label" id="revealLabel"></div>
+        <div class="highlight-text"><span class="hl-inner" id="revealText"></span></div>
+      </div>
+
+      <button class="next-btn" id="nextBtn" onclick="nextRound()">Next round →</button>
+    </div>
+  </div>
+
+  <div id="endScreen" class="center-screen hidden">
+    <h1>ROUND <span>COMPLETE</span></h1>
+    <div class="score-big" id="finalScore">0/0</div>
+    <div class="score-sub" id="finalStreak"></div>
+    <div class="verdict" id="verdictText"></div>
+    <button class="replay-btn" onclick="startGame()">Play again</button>
+  </div>
+
+</div>
+
+<script>
+const rounds = [
+  {
+    type: "text",
+    meta: "Text from a friend, after you asked if it's okay you're 20 minutes late",
+    render: () => bubbleHTML([{ from:"them", text:"no it's fine, do whatever you want" }]),
+    q: "What's actually going on here?",
+    options: [
+      "They genuinely don't mind and mean it literally",
+      "They're annoyed and want you to notice, not just say sorry",
+      "They're being sarcastic about being late in general"
+    ],
+    correct: 1,
+    explain: "The flatness of 'do whatever you want' after a direct question is the tell — a truly relaxed reply usually adds warmth ('no worries, see you soon!'). Bare, clipped phrasing after being asked something direct is a common sign of masked frustration."
+  },
+  {
+    type: "group",
+    meta: "Group chat planning a weekend trip",
+    render: () => bubbleHTML([
+      { from:"Maya", text:"who's in for Saturday? 👍 if yes" },
+      { from:"Sam", text:"👍" },
+      { from:"Jordan", text:"👍" },
+      { from:"Priya", text:"sure, sounds good!" }
+    ], true),
+    q: "What does Priya's reply suggest, compared to the others?",
+    options: [
+      "Nothing — she's just more talkative by nature",
+      "She's more excited than everyone else",
+      "She's quietly opting in less enthusiastically than the group"
+    ],
+    correct: 2,
+    explain: "When everyone else uses a single quick reaction and one person switches to full words, it often signals hesitation dressed as agreement — a polite way of saying yes without fully committing."
+  },
+  {
+    type: "face",
+    meta: "A friend after you ask if everything's okay between you two",
+    render: () => sceneHTML("They cross their arms, answer quickly, and look past you rather than at you: \"I'm not mad.\""),
+    q: "What's the more reliable signal here?",
+    options: [
+      "The words — if they say they're not mad, they're not mad",
+      "The body language — crossed arms and avoided eye contact usually override the words",
+      "There's no way to tell anything from this"
+    ],
+    correct: 1,
+    explain: "When words and body language disagree, body language tends to be the more honest signal — it's harder to consciously control. Crossed arms plus avoided eye contact plus a fast denial is a classic mismatch pattern."
+  },
+  {
+    type: "text",
+    meta: "Text from a classmate about tomorrow's group project meeting",
+    render: () => bubbleHTML([{ from:"them", text:"see you at 3pm tomorrow, the library study room is booked" }]),
+    q: "Is there hidden subtext here?",
+    options: [
+      "Yes — 'booked' implies they're annoyed you forgot to book it",
+      "No — this is just a plain, literal logistics message",
+      "Yes — they're testing if you'll show up on time"
+    ],
+    correct: 1,
+    explain: "Not every message is coded. This one is direct, informational, and has no tonal red flags (no clipped phrasing, no unusual timing, no contradiction). Reading hidden meaning into plain statements is its own trap — it's worth practicing recognizing when a message really is just a message."
+  },
+  {
+    type: "group",
+    meta: "Group chat, two days after someone was left on read",
+    render: () => bubbleHTML([
+      { from:"you", text:"hey did you see my message from Tuesday?" },
+      { from:"them", text:"omg sorry just saw this, been super busy!" }
+    ]),
+    q: "How confident can you be about what this actually means?",
+    options: [
+      "Very confident — they're clearly avoiding you",
+      "Very confident — they're definitely telling the truth",
+      "Not very — this message alone isn't enough evidence either way"
+    ],
+    correct: 2,
+    explain: "A late reply with a plausible excuse is genuinely ambiguous from text alone — busy weeks are real, and so is avoidance. The skill here isn't guessing harder, it's noticing when you don't have enough to decode confidently, and that's fine."
+  },
+  {
+    type: "face",
+    meta: "A classmate reacting to your idea in front of the group",
+    render: () => sceneHTML("Their voice goes flat and a little too fast: \"Oh my gosh, that's SO great, wow.\" No change in expression."),
+    q: "What does the mismatch between words and delivery suggest?",
+    options: [
+      "They mean it completely — enthusiastic words are enthusiastic",
+      "The flat delivery undercuts the words — likely insincere or masking a different feeling",
+      "They're just naturally monotone, ignore it"
+    ],
+    correct: 1,
+    explain: "Over-the-top wording delivered with flat or fast tone is a common sarcasm/insincerity pattern — the words are doing work the voice isn't backing up. When enthusiasm is real, tone and pacing usually match the words."
+  },
+  {
+    type: "text",
+    meta: "Text from someone you've been talking to, after you suggest hanging out",
+    render: () => bubbleHTML([{ from:"them", text:"yeah we should hang out sometime! 😊" }]),
+    q: "What's the likely subtext of 'sometime'?",
+    options: [
+      "It's a firm yes and they'll follow up with a real time soon",
+      "It's a soft, low-commitment reply — pleasant but non-specific",
+      "It's a rejection disguised as agreement"
+    ],
+    correct: 1,
+    explain: "'Sometime' with no date, paired with a friendly but vague tone, usually signals polite non-commitment rather than a firm yes or a hard no. If they were genuinely excited, a specific day or 'this weekend?' would likely follow."
+  },
+  {
+    type: "group",
+    meta: "Group chat where plans quietly changed",
+    render: () => bubbleHTML([
+      { from:"Alex", text:"changed the meeting to my place instead" },
+      { from:"Riya", text:"wait when did we decide that" },
+      { from:"Alex", text:"oh it's fine don't worry about it" }
+    ]),
+    q: "What is 'don't worry about it' doing here?",
+    options: [
+      "Genuinely reassuring Riya that it's a minor change",
+      "Shutting down the question rather than actually answering it",
+      "Apologizing for the confusion"
+    ],
+    correct: 1,
+    explain: "'Don't worry about it' in response to a direct question ('when did we decide that') is often used to deflect rather than reassure — it ends the conversation instead of resolving the actual concern being raised."
+  },
+  {
+    type: "face",
+    meta: "A friend after you bring up something they did last week",
+    render: () => sceneHTML("They immediately change the subject: \"Anyway, did you see the game last night?\""),
+    q: "What does the abrupt subject change suggest?",
+    options: [
+      "They just find the game more interesting right now",
+      "The topic you raised is likely sensitive or uncomfortable for them",
+      "Nothing — topic changes are always random"
+    ],
+    correct: 1,
+    explain: "A sudden, unrelated pivot right after a specific topic is raised is one of the more reliable avoidance signals — it's rarely random when it happens immediately after something pointed."
+  },
+  {
+    type: "text",
+    meta: "Text from a sibling or close friend, asking a small favor",
+    render: () => bubbleHTML([{ from:"them", text:"jk unless 👀" }]),
+    q: "What's really being communicated with 'jk unless'?",
+    options: [
+      "It's purely a joke, no real request behind it",
+      "It's a genuine ask, softened with humor so rejection feels lower-stakes",
+      "They're annoyed and being passive-aggressive"
+    ],
+    correct: 1,
+    explain: "'jk unless' is a common pattern for testing the waters — framing a real request as a joke first so it's less vulnerable if the answer is no. The 'unless' is doing the real work; the 'jk' is a safety net."
+  },
+  {
+    type: "group",
+    meta: "Group chat, someone shares a joke",
+    render: () => bubbleHTML([
+      { from:"Theo", text:"[shares a meme]" },
+      { from:"Nia", text:"😂😂😂" },
+      { from:"Dev", text:"lmaooo" },
+      { from:"Sam", text:"..." }
+    ]),
+    q: "What might Sam's non-reaction suggest, in context?",
+    options: [
+      "Definitely that Sam is upset about something",
+      "Possibly nothing, possibly something — a single non-reaction in a chat isn't strong evidence alone",
+      "That Sam didn't see the message"
+    ],
+    correct: 1,
+    explain: "One person not reacting to one joke is weak evidence on its own — it could mean anything from 'didn't find it funny' to 'stepped away from their phone.' The skill is calibrating confidence to the amount of evidence, not assuming the most dramatic explanation."
+  },
+  {
+    type: "face",
+    meta: "Someone you asked out for coffee, thinking about it",
+    render: () => sceneHTML("There's a long pause before they say, \"...yeah, I'm fine.\""),
+    q: "What does the pause before 'I'm fine' suggest?",
+    options: [
+      "Nothing, pauses are meaningless",
+      "Hesitation — the delay suggests some doubt behind the answer",
+      "They're definitely lying about everything"
+    ],
+    correct: 1,
+    explain: "A noticeable pause before a reassurance often signals some internal weighing before landing on the safer answer — it doesn't prove the opposite is true, but it's a signal worth noticing rather than a fully reliable 'yes, fine.'"
+  }
+];
+
+let order = [];
+let idx = 0;
+let score = 0;
+let streak = 0;
+let answered = false;
+
+function bubbleHTML(messages, isGroup){
+  let html = `<div class="bubble-wrap${isGroup ? ' group-thread' : ''}">`;
+  messages.forEach(m => {
+    const mine = m.from === "you" ? " mine" : "";
+    html += `<div class="bubble${mine}">`;
+    if(m.from !== "you") html += `<div class="bubble-name">${m.from}</div>`;
+    html += `${m.text}</div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function sceneHTML(text){
+  return `<div class="bubble-wrap"><div class="scene-card">${text}</div></div>`;
+}
+
+function chipFor(type){
+  const map = {
+    text: { label: "Text message", cls: "" },
+    group: { label: "Group chat", cls: "group" },
+    face: { label: "Face to face", cls: "face" }
+  };
+  const c = map[type];
+  return `<div class="chip ${c.cls}"><span class="dot"></span>${c.label}</div>`;
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame(){
+  order = shuffle(rounds.map((_, i) => i));
+  idx = 0; score = 0; streak = 0; answered = false;
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("endScreen").classList.add("hidden");
+  document.getElementById("gameScreen").classList.remove("hidden");
+  updateStats();
+  renderRound();
+}
+
+function updateStats(){
+  document.getElementById("scoreVal").textContent = score;
+  document.getElementById("streakVal").textContent = streak;
+  document.getElementById("progressFill").style.width = `${(idx / rounds.length) * 100}%`;
+}
+
+function renderRound(){
+  answered = false;
+  const r = rounds[order[idx]];
+  document.getElementById("chipArea").innerHTML = chipFor(r.type);
+  document.getElementById("scenarioMeta").textContent = r.meta;
+  document.getElementById("contentArea").innerHTML = r.render();
+  document.getElementById("promptQ").textContent = r.q;
+
+  const optsArea = document.getElementById("optionsArea");
+  optsArea.innerHTML = "";
+  r.options.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt;
+    btn.onclick = () => selectOption(i);
+    optsArea.appendChild(btn);
+  });
+
+  document.getElementById("revealArea").classList.remove("show");
+  document.getElementById("nextBtn").classList.remove("show");
+}
+
+function selectOption(i){
+  if(answered) return;
+  answered = true;
+  const r = rounds[order[idx]];
+  const buttons = document.querySelectorAll("#optionsArea .option");
+  buttons.forEach((b, bi) => {
+    b.disabled = true;
+    if(bi === r.correct) b.classList.add("correct");
+    else if(bi === i) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  const correct = i === r.correct;
+  if(correct){ score++; streak++; }
+  else{ streak = 0; }
+  updateStats();
+
+  const label = document.getElementById("revealLabel");
+  label.textContent = correct ? "Correctly decoded" : "Not quite — here's the read";
+  label.className = "reveal-label " + (correct ? "right" : "miss");
+  document.getElementById("revealText").textContent = r.explain;
+  document.getElementById("revealText").style.animation = "none";
+  void document.getElementById("revealText").offsetWidth;
+  document.getElementById("revealText").style.animation = "";
+  document.getElementById("revealArea").classList.add("show");
+  document.getElementById("nextBtn").classList.add("show");
+}
+
+function nextRound(){
+  idx++;
+  if(idx >= order.length){
+    endGame();
+    return;
+  }
+  renderRound();
+}
+
+function endGame(){
+  document.getElementById("gameScreen").classList.add("hidden");
+  document.getElementById("endScreen").classList.remove("hidden");
+  document.getElementById("finalScore").textContent = `${score}/${rounds.length}`;
+  const pct = score / rounds.length;
+  let verdict = "";
+  if(pct >= 0.85) verdict = "You catch the layer under the words — the mismatches between tone, timing, and phrasing that most people scroll right past.";
+  else if(pct >= 0.6) verdict = "Solid instincts. You're picking up on real signals, and getting better at telling a genuine mismatch from a message that's just... a message.";
+  else verdict = "Decoding subtext is a skill, not an instinct you're born with — the patterns (flat delivery, sudden topic changes, mismatched body language) get easier to spot the more you look for them.";
+  document.getElementById("finalStreak").textContent = `Best streak: ${Math.max(streak, 0)}`;
+  document.getElementById("verdictText").textContent = verdict;
+}
+</script>
+</body>
+</html>
